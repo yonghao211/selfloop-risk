@@ -7,7 +7,7 @@ import re
 from collections import defaultdict
 from typing import Dict, Iterable, List
 
-from self_loop_optimizer.embedded.models import (
+from selfloop.foundation.models import (
     ArtifactErrorPattern,
     ArtifactKind,
     EmbeddedBadcase,

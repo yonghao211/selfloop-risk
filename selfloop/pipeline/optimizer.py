@@ -7,14 +7,14 @@ import json
 import re
 from typing import Dict, List
 
-from self_loop_optimizer.embedded.adapters import EmbeddedAdapters
-from self_loop_optimizer.embedded.analysis import EmbeddedErrorAnalyzer
-from self_loop_optimizer.embedded.artifact_tree import ArtifactRuleTree
-from self_loop_optimizer.embedded.config import VALID_SAFETY_MODES, EmbeddedConfig
-from self_loop_optimizer.embedded.data import AdaptiveDataAdapter
-from self_loop_optimizer.embedded.memory import MarkdownGrepMemoryBackend
-from self_loop_optimizer.embedded.evaluator import HeuristicEvaluator, LLMJudgeEvaluator
-from self_loop_optimizer.embedded.models import (
+from selfloop.foundation.adapters import EmbeddedAdapters
+from selfloop.reasoning.analysis import EmbeddedErrorAnalyzer
+from selfloop.discovery.artifact_tree import ArtifactRuleTree
+from selfloop.foundation.config import VALID_SAFETY_MODES, EmbeddedConfig
+from selfloop.discovery.data import AdaptiveDataAdapter
+from selfloop.reasoning.memory import MarkdownGrepMemoryBackend
+from selfloop.reasoning.evaluator import HeuristicEvaluator, LLMJudgeEvaluator
+from selfloop.foundation.models import (
     Artifact,
     ArtifactKind,
     ArtifactRegistry,
@@ -23,12 +23,12 @@ from self_loop_optimizer.embedded.models import (
     OptimizationReport,
     RunnerResult,
 )
-from self_loop_optimizer.embedded.provider import LLMProvider, OptionalQwenProvider
-from self_loop_optimizer.embedded.reflection import EmbeddedReflector
-from self_loop_optimizer.embedded.plugin_loader import summarize_embedded_adapters
-from self_loop_optimizer.embedded.runner import BlackBoxRunner
-from self_loop_optimizer.embedded.safety import SafetyController
-from self_loop_optimizer.embedded.scanner import ProjectScanner
+from selfloop.llm.provider import LLMProvider, OptionalQwenProvider
+from selfloop.reasoning.reflection import EmbeddedReflector
+from selfloop.pipeline.plugin_loader import summarize_embedded_adapters
+from selfloop.execution.runner import BlackBoxRunner
+from selfloop.execution.safety import SafetyController
+from selfloop.discovery.scanner import ProjectScanner
 
 
 _KEYWORDS_BY_KIND = {

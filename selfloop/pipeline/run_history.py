@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List
 
-from self_loop_optimizer.embedded.config import EmbeddedConfig
-from self_loop_optimizer.embedded.models import OptimizationReport
+from selfloop.foundation.config import EmbeddedConfig
+from selfloop.foundation.models import OptimizationReport
 
 
 @dataclass

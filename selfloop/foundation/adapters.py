@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Protocol, runtime_checkable
 
-from self_loop_optimizer.embedded.config import EmbeddedConfig
-from self_loop_optimizer.embedded.models import (
+from selfloop.foundation.config import EmbeddedConfig
+from selfloop.foundation.models import (
     ArtifactNode,
     ArtifactRegistry,
     Candidate,
@@ -17,7 +17,7 @@ from self_loop_optimizer.embedded.models import (
 )
 
 if TYPE_CHECKING:
-    from self_loop_optimizer.embedded.evaluator import EvaluationResult
+    from selfloop.reasoning.evaluator import EvaluationResult
 
 
 @runtime_checkable

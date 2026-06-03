@@ -8,8 +8,8 @@ import shlex
 from pathlib import Path
 from typing import Iterable
 
-from self_loop_optimizer.embedded.config import EmbeddedConfig
-from self_loop_optimizer.embedded.models import Artifact, ArtifactKind, ArtifactRegistry
+from selfloop.foundation.config import EmbeddedConfig
+from selfloop.foundation.models import Artifact, ArtifactKind, ArtifactRegistry
 
 
 _TEXT_SUFFIXES = {".md", ".txt", ".yaml", ".yml", ".json", ".toml", ".ini", ".py"}

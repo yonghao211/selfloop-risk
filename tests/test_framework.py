@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from self_loop_optimizer.embedded import (
+from selfloop import (
     ArtifactRuleTree,
     ArtifactKind,
     BlackBoxRunner,
@@ -20,12 +20,12 @@ from self_loop_optimizer.embedded import (
     ProjectScanner,
     SafetyController,
 )
-from self_loop_optimizer.embedded.analysis import EmbeddedErrorAnalyzer
-from self_loop_optimizer.embedded.applier import PatchApplier
-from self_loop_optimizer.embedded.data import AdaptiveDataAdapter
-from self_loop_optimizer.embedded.evaluator import HeuristicEvaluator
-from self_loop_optimizer.embedded.models import Candidate, ErrorSignal, RunnerResult
-from self_loop_optimizer.embedded.reflection import EmbeddedReflector
+from selfloop.reasoning.analysis import EmbeddedErrorAnalyzer
+from selfloop.execution.applier import PatchApplier
+from selfloop.discovery.data import AdaptiveDataAdapter
+from selfloop.reasoning.evaluator import HeuristicEvaluator
+from selfloop.foundation.models import Candidate, ErrorSignal, RunnerResult
+from selfloop.reasoning.reflection import EmbeddedReflector
 
 
 def _write_jsonl_for_test(rows) -> Path:
@@ -948,8 +948,8 @@ def test_cli_loads_embedded_adapters_from_config(tmp_path):
     (tmp_path / "host_plugin.py").write_text(
         "\n".join(
             [
-                "from self_loop_optimizer.embedded import EmbeddedAdapters",
-                "from self_loop_optimizer.embedded.models import RunnerResult",
+                "from selfloop import EmbeddedAdapters",
+                "from selfloop.foundation.models import RunnerResult",
                 "",
                 "class PluginRunner:",
                 "    def run(self):",
@@ -982,7 +982,7 @@ def test_cli_loads_embedded_adapters_from_config(tmp_path):
     )
 
     result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "run", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "run", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1027,7 +1027,7 @@ def test_slo_cli_can_scan_project(tmp_path):
     )
 
     result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "scan", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "scan", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1066,7 +1066,7 @@ def test_slo_cli_doctor_reports_adapter_and_trace_state(tmp_path):
     (tmp_path / "host_plugin.py").write_text(
         "\n".join(
             [
-                "from self_loop_optimizer.embedded import EmbeddedAdapters",
+                "from selfloop import EmbeddedAdapters",
                 "def get_adapters(config):",
                 "    return EmbeddedAdapters()",
             ]
@@ -1075,7 +1075,7 @@ def test_slo_cli_doctor_reports_adapter_and_trace_state(tmp_path):
     )
 
     result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "doctor", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "doctor", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1122,7 +1122,7 @@ def test_slo_cli_doctor_reports_configuration_warnings(tmp_path):
     )
 
     result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "doctor", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "doctor", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1164,7 +1164,7 @@ def test_slo_cli_doctor_ok_for_complete_minimal_config(tmp_path):
     )
 
     result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "doctor", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "doctor", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1203,7 +1203,7 @@ def test_slo_cli_doctor_accepts_outputs_without_runner(tmp_path):
     )
 
     result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "doctor", "--strict", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "doctor", "--strict", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1253,14 +1253,14 @@ def test_slo_cli_doctor_strict_fails_on_warnings_and_passes_when_ok(tmp_path):
     )
 
     bad = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "doctor", "--strict", "--config", str(bad_config)],
+        [sys.executable, "-m", "selfloop.cli", "doctor", "--strict", "--config", str(bad_config)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
         check=False,
     )
     good = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "doctor", "--strict", "--config", str(good_config)],
+        [sys.executable, "-m", "selfloop.cli", "doctor", "--strict", "--config", str(good_config)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1298,7 +1298,7 @@ def test_slo_cli_auto_rejects_invalid_safety_mode_without_writeback(tmp_path):
     original = (tmp_path / "prompts" / "planner_prompt.md").read_text(encoding="utf-8")
 
     result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "auto", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "auto", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1334,7 +1334,7 @@ def test_slo_cli_persists_auto_run_history(tmp_path):
     )
 
     auto_result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "auto", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "auto", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1347,7 +1347,7 @@ def test_slo_cli_persists_auto_run_history(tmp_path):
     assert run_id
 
     history_result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "history", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "history", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1358,7 +1358,7 @@ def test_slo_cli_persists_auto_run_history(tmp_path):
     assert history["runs"][0]["run_id"] == run_id
 
     show_result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "show-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "show-run", run_id, "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1395,7 +1395,7 @@ def test_slo_cli_dry_run_returns_success_and_history(tmp_path):
     original = (tmp_path / "skills" / "worker.SKILL.md").read_text(encoding="utf-8")
 
     result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "auto", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "auto", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1437,7 +1437,7 @@ def test_slo_cli_outputs_only_auto_can_generate_candidates_but_not_apply(tmp_pat
     original = (tmp_path / "prompts" / "planner_prompt.md").read_text(encoding="utf-8")
 
     auto = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "auto", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "auto", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1451,7 +1451,7 @@ def test_slo_cli_outputs_only_auto_can_generate_candidates_but_not_apply(tmp_pat
     assert (tmp_path / "prompts" / "planner_prompt.md").read_text(encoding="utf-8") == original
 
     apply = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "apply-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "apply-run", run_id, "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1487,7 +1487,7 @@ def test_slo_cli_apply_run_publishes_reviewed_candidates(tmp_path):
     original = (tmp_path / "prompts" / "planner_prompt.md").read_text(encoding="utf-8")
 
     dry_run = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "auto", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "auto", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1498,7 +1498,7 @@ def test_slo_cli_apply_run_publishes_reviewed_candidates(tmp_path):
     assert (tmp_path / "prompts" / "planner_prompt.md").read_text(encoding="utf-8") == original
 
     applied = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "apply-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "apply-run", run_id, "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1514,7 +1514,7 @@ def test_slo_cli_apply_run_publishes_reviewed_candidates(tmp_path):
     )
 
     shown = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "show-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "show-run", run_id, "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1525,7 +1525,7 @@ def test_slo_cli_apply_run_publishes_reviewed_candidates(tmp_path):
     assert updated["rollback_id"] == apply_report["rollback_id"]
 
     rolled_back = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "rollback-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "rollback-run", run_id, "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1537,7 +1537,7 @@ def test_slo_cli_apply_run_publishes_reviewed_candidates(tmp_path):
     assert (tmp_path / "prompts" / "planner_prompt.md").read_text(encoding="utf-8") == original
 
     shown_after_rollback = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "show-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "show-run", run_id, "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1572,7 +1572,7 @@ def test_slo_cli_diff_run_outputs_unified_diff_without_writeback(tmp_path):
     original = (tmp_path / "prompts" / "planner_prompt.md").read_text(encoding="utf-8")
 
     dry_run = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "auto", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "auto", "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1581,7 +1581,7 @@ def test_slo_cli_diff_run_outputs_unified_diff_without_writeback(tmp_path):
     run_id = json.loads(dry_run.stdout)["run_id"]
 
     diff_result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "diff-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "diff-run", run_id, "--config", str(config_path)],
         cwd=str(tmp_path),
         text=True,
         capture_output=True,
@@ -1611,7 +1611,7 @@ def test_embedded_example_quickstart_review_apply_rollback_loop(tmp_path):
     original_prompt = (host_root / "prompts" / "planner_prompt.md").read_text(encoding="utf-8")
 
     doctor = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "doctor", "--strict", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "doctor", "--strict", "--config", str(config_path)],
         cwd=str(host_root),
         text=True,
         capture_output=True,
@@ -1622,7 +1622,7 @@ def test_embedded_example_quickstart_review_apply_rollback_loop(tmp_path):
     assert doctor_report["ok"] is True
 
     auto = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "auto", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "auto", "--config", str(config_path)],
         cwd=str(host_root),
         text=True,
         capture_output=True,
@@ -1636,7 +1636,7 @@ def test_embedded_example_quickstart_review_apply_rollback_loop(tmp_path):
     assert (host_root / "prompts" / "planner_prompt.md").read_text(encoding="utf-8") == original_prompt
 
     diff_result = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "diff-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "diff-run", run_id, "--config", str(config_path)],
         cwd=str(host_root),
         text=True,
         capture_output=True,
@@ -1646,7 +1646,7 @@ def test_embedded_example_quickstart_review_apply_rollback_loop(tmp_path):
     assert "SLO AUTO-OPTIMIZATION PATCH" in diff_result.stdout
 
     applied = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "apply-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "apply-run", run_id, "--config", str(config_path)],
         cwd=str(host_root),
         text=True,
         capture_output=True,
@@ -1658,7 +1658,7 @@ def test_embedded_example_quickstart_review_apply_rollback_loop(tmp_path):
     assert "SLO AUTO-OPTIMIZATION PATCH" in (host_root / "prompts" / "planner_prompt.md").read_text(encoding="utf-8")
 
     rolled_back = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "rollback-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "rollback-run", run_id, "--config", str(config_path)],
         cwd=str(host_root),
         text=True,
         capture_output=True,
@@ -1672,12 +1672,12 @@ def test_embedded_example_quickstart_review_apply_rollback_loop(tmp_path):
 
 def test_local_test_project_quickstart_loop(tmp_path):
     repo_root = Path(__file__).resolve().parents[1]
-    test_root = tmp_path / "test"
-    shutil.copytree(repo_root / "test", test_root)
+    test_root = tmp_path / "dialogue_to_config"
+    shutil.copytree(repo_root / "examples" / "dialogue_to_config", test_root)
 
     config_path = test_root / "slo.yaml"
     doctor = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "doctor", "--strict", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "doctor", "--strict", "--config", str(config_path)],
         cwd=str(test_root),
         text=True,
         capture_output=True,
@@ -1686,7 +1686,7 @@ def test_local_test_project_quickstart_loop(tmp_path):
     assert doctor.returncode == 0
 
     auto = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "auto", "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "auto", "--config", str(config_path)],
         cwd=str(test_root),
         text=True,
         capture_output=True,
@@ -1698,7 +1698,7 @@ def test_local_test_project_quickstart_loop(tmp_path):
     run_id = auto_report["run_id"]
 
     diff = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "diff-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "diff-run", run_id, "--config", str(config_path)],
         cwd=str(test_root),
         text=True,
         capture_output=True,
@@ -1708,7 +1708,7 @@ def test_local_test_project_quickstart_loop(tmp_path):
     assert "SLO AUTO-OPTIMIZATION PATCH" in diff.stdout
 
     applied = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "apply-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "apply-run", run_id, "--config", str(config_path)],
         cwd=str(test_root),
         text=True,
         capture_output=True,
@@ -1718,7 +1718,7 @@ def test_local_test_project_quickstart_loop(tmp_path):
     assert json.loads(applied.stdout)["status"] == "applied"
 
     rolled_back = subprocess.run(
-        [sys.executable, "-m", "self_loop_optimizer.embedded.cli", "rollback-run", run_id, "--config", str(config_path)],
+        [sys.executable, "-m", "selfloop.cli", "rollback-run", run_id, "--config", str(config_path)],
         cwd=str(test_root),
         text=True,
         capture_output=True,

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List
 
-from self_loop_optimizer.embedded.models import ErrorSignal, TraceEvent
+from selfloop.foundation.models import ErrorSignal, TraceEvent
 
 
 @dataclass

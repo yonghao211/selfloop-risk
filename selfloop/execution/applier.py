@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import List
 
-from self_loop_optimizer.embedded.models import ArtifactNode
+from selfloop.foundation.models import ArtifactNode
 
 
 class PatchApplier:

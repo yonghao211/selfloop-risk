@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List
 
-from self_loop_optimizer.embedded.models import EmbeddedBadcase
+from selfloop.foundation.models import EmbeddedBadcase
 
 
 @dataclass

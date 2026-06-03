@@ -10,8 +10,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable
 
-from self_loop_optimizer.embedded.adapters import EmbeddedAdapters
-from self_loop_optimizer.embedded.config import EmbeddedConfig
+from selfloop.foundation.adapters import EmbeddedAdapters
+from selfloop.foundation.config import EmbeddedConfig
 
 
 def load_embedded_adapters(config: EmbeddedConfig) -> EmbeddedAdapters:

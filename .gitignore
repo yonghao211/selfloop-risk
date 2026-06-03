@@ -18,4 +18,4 @@ __pycache__/
 !.env.example
 
 # Local-only design drafts (not published)
-self_loop_optimizer/docs/
+selfloop/docs/

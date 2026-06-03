@@ -6,8 +6,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import List
 
-from self_loop_optimizer.embedded.artifact_tree import ArtifactRuleTree
-from self_loop_optimizer.embedded.models import (
+from selfloop.discovery.artifact_tree import ArtifactRuleTree
+from selfloop.foundation.models import (
     ArtifactDelta,
     ArtifactErrorPattern,
     ArtifactKind,

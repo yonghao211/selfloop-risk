@@ -3,7 +3,7 @@
 
 
 def test_top_level_exports_embedded_api():
-    import self_loop_optimizer as slo
+    import selfloop as slo
 
     # Core public entry points must be importable from the top-level package.
     for name in (
@@ -22,13 +22,13 @@ def test_top_level_exports_embedded_api():
 
 
 def test_embedded_subpackage_imports():
-    from self_loop_optimizer.embedded import EmbeddedConfig, OptimizerAgent
+    from selfloop import EmbeddedConfig, OptimizerAgent
 
     assert EmbeddedConfig.__name__ == "EmbeddedConfig"
     assert OptimizerAgent.__name__ == "OptimizerAgent"
 
 
 def test_cli_module_is_importable():
-    from self_loop_optimizer.embedded import cli
+    from selfloop import cli
 
     assert hasattr(cli, "main")

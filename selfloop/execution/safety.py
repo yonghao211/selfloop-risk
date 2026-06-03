@@ -17,11 +17,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List
 
-from self_loop_optimizer.embedded.adapters import ArtifactWriter, HostRunnerFactory
-from self_loop_optimizer.embedded.config import EmbeddedConfig
-from self_loop_optimizer.embedded.applier import PatchApplier
-from self_loop_optimizer.embedded.models import ArtifactNode, Candidate, RunnerResult
-from self_loop_optimizer.embedded.runner import BlackBoxRunner
+from selfloop.foundation.adapters import ArtifactWriter, HostRunnerFactory
+from selfloop.foundation.config import EmbeddedConfig
+from selfloop.execution.applier import PatchApplier
+from selfloop.foundation.models import ArtifactNode, Candidate, RunnerResult
+from selfloop.execution.runner import BlackBoxRunner
 
 
 @dataclass

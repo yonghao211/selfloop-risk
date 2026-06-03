@@ -16,8 +16,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from self_loop_optimizer.embedded.config import EmbeddedConfig
-from self_loop_optimizer.embedded.models import RunnerResult
+from selfloop.foundation.config import EmbeddedConfig
+from selfloop.foundation.models import RunnerResult
 
 # Cap how much host output we ingest, to avoid loading a runaway file into
 # memory. 64 MiB is far more than any realistic JSONL output set.

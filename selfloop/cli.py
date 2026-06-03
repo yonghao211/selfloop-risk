@@ -9,14 +9,14 @@ import json
 import sys
 from pathlib import Path
 
-from self_loop_optimizer.embedded.config import VALID_SAFETY_MODES, EmbeddedConfig
-from self_loop_optimizer.embedded.models import ArtifactKind, Candidate
-from self_loop_optimizer.embedded.optimizer import OptimizerAgent
-from self_loop_optimizer.embedded.plugin_loader import load_embedded_adapters
-from self_loop_optimizer.embedded.run_history import RunHistoryStore
-from self_loop_optimizer.embedded.runner import BlackBoxRunner
-from self_loop_optimizer.embedded.safety import SafetyController
-from self_loop_optimizer.embedded.scanner import ProjectScanner
+from selfloop.foundation.config import VALID_SAFETY_MODES, EmbeddedConfig
+from selfloop.foundation.models import ArtifactKind, Candidate
+from selfloop.pipeline.optimizer import OptimizerAgent
+from selfloop.pipeline.plugin_loader import load_embedded_adapters
+from selfloop.pipeline.run_history import RunHistoryStore
+from selfloop.execution.runner import BlackBoxRunner
+from selfloop.execution.safety import SafetyController
+from selfloop.discovery.scanner import ProjectScanner
 
 
 def main(argv: list[str] | None = None) -> int:

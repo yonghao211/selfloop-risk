@@ -1,20 +1,19 @@
-# Self Loop Optimizer
+# selfloop
 
-面向 LLM agent 系统的**可嵌入自优化框架**。
+**面向 LLM agent 系统的可嵌入自优化框架。**
 
-市面上多数 prompt / agent "自动调优"工具，做的是把单个 prompt 整段重写。Self Loop
-Optimizer 不一样：它接到一个**已有的**宿主项目上，自动发现所有可修改资产
-（prompt、skill、tool policy、workflow、eval template、memory），把宿主当**黑盒**运行，
-基于错误信号做 taxonomy 归因，用**真实 LLM** 生成**节点级**修改，先在**沙箱**里验证，
-通过后才写回——并保留快照，支持一条命令回滚。
+`selfloop` 接到一个已有的宿主项目上，自动发现它的可修改资产（prompt、skill、
+tool policy、workflow、eval template、memory），把宿主当**黑盒**运行，基于错误信号
+做 taxonomy 归因，用**真实 LLM** 生成**节点级**修改，先在**沙箱**里验证，通过后才写回
+——并保留快照，支持一条命令回滚。
 
-整个闭环由 `slo` CLI 驱动，每一次运行都可审计、可复现。
+整个闭环由 `slo` 命令行驱动，每次运行都可审计、可复现。框架只依赖 Python 标准库。
 
 ---
 
 ## 目录
 
-- [为什么需要它](#为什么需要它)
+- [它解决什么问题](#它解决什么问题)
 - [核心特性](#核心特性)
 - [工作原理](#工作原理)
 - [安装](#安装)
@@ -23,35 +22,38 @@ Optimizer 不一样：它接到一个**已有的**宿主项目上，自动发现
 - [LLM 配置](#llm-配置)
 - [安全模式](#安全模式)
 - [CLI 命令](#cli-命令)
+- [Python API](#python-api)
 - [项目结构](#项目结构)
 - [测试](#测试)
 - [技术栈](#技术栈)
+- [安全与信任边界](#安全与信任边界)
 - [参考文献](#参考文献)
 - [当前状态与边界](#当前状态与边界)
 
 ---
 
-## 为什么需要它
+## 它解决什么问题
 
 人工维护 prompt 和 agent 配置很难规模化：错误只能逐条修补，改 prompt 往往整段重写
-（回归风险高），缺少结构化验证，历史经验散落在个人脑子和零散文档里。
+（回归风险高），缺少结构化验证，历史经验散落在个人脑子里。多数"自动调优"工具又把
+整个 prompt 当一团文本重写，既不可定位、也不可审计。
 
-Self Loop Optimizer 把 `badcase -> 归因 -> 反思 -> 编辑 -> 验证 -> 发布`
-做成一个可复用的引擎，通过一份很小的接入契约挂到任意宿主项目上，
-而不是逼宿主项目改造成某个固定的 agent 框架。
+`selfloop` 把 `badcase → 归因 → 反思 → 编辑 → 验证 → 发布` 做成一个可复用的引擎，
+通过一份很小的接入契约挂到任意宿主项目上，而不是逼宿主改造成某个固定的 agent 框架。
 
 ## 核心特性
 
 - **低介入接入**：一份 `slo.yaml` 加一条运行命令（或一份已有输出）即可，简单路径下宿主项目零改动。
 - **多资产优化**：能改 `prompt`、`skill`、`tool_policy`、`workflow`、`rule_config`、`eval_template`，不只是 prompt。
-- **黑盒运行**：通过命令模板运行宿主，框架从不导入宿主代码。
-- **taxonomy-first 归因**：先把错误归类成失败模式，再决定怎么改。
-- **真实 LLM 在环**：错误归因、反思（Critic → Editor → Verifier）、评估都默认由 LLM 驱动，且每一处都有确定性的启发式回退。
-- **语义记忆**：经验以 Markdown 落盘，按 embedding 余弦相似度检索（无 embedding 时回退到 grep）。
+- **黑盒运行**：通过命令模板运行宿主，框架从不导入宿主业务代码。
+- **taxonomy-first 归因**：先把错误归类成失败模式，再决定改哪类资产。
+- **真实 LLM 在环**：归因、反思（Critic → Editor → Verifier）、评估都默认由 LLM 驱动，每一处都有确定性的启发式回退。
+- **语义记忆**：经验以 Markdown 落盘，按 embedding 余弦相似度检索（无 embedding 时回退到 grep / 关键词）。
 - **节点级补丁**：修改插入到目标节点附近，而不是盲目追加到文件末尾。
 - **沙箱 + 回滚**：每次写回前先在复制出的沙箱里验证，并生成快照用于回滚。
 - **可审计的运行历史**：每次 run 持久化到 `.slo/runs/`，事后可查看、diff、发布、回滚。
 - **优雅降级**：LLM 网关不可达时，闭环自动走启发式路径继续运行。
+- **零运行时依赖**：纯标准库，不引入任何第三方包。
 
 ## 工作原理
 
@@ -59,7 +61,7 @@ Self Loop Optimizer 把 `badcase -> 归因 -> 反思 -> 编辑 -> 验证 -> 发�
 宿主输出 + 错误信号（+ 可选 trace）
         │
         ▼
-  AdaptiveDataAdapter        归一化 JSONL/JSON/CSV/TSV/纯文本
+  AdaptiveDataAdapter        归一化 JSONL / JSON / CSV / TSV / 纯文本
         │
         ▼
   EmbeddedErrorAnalyzer      LLM taxonomy 分类（正则回退）
@@ -93,7 +95,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[dev]'
 ```
 
-会安装 `slo` CLI（入口在 `pyproject.toml` 声明）。
+会安装 `slo` 命令行（入口在 `pyproject.toml` 声明）。
 
 ## 快速上手
 
@@ -114,16 +116,6 @@ python3 -m venv .venv
 .venv/bin/slo diff-run   --config examples/embedded_multi_agent/slo.yaml <run_id>
 .venv/bin/slo apply-run  --config examples/embedded_multi_agent/slo.yaml <run_id>
 .venv/bin/slo rollback-run --config examples/embedded_multi_agent/slo.yaml <run_id>
-```
-
-### Python API
-
-```python
-from self_loop_optimizer.embedded import EmbeddedConfig, OptimizerAgent
-
-config = EmbeddedConfig.load("slo.yaml")
-report = OptimizerAgent(config).auto()
-print(report.status)            # validated / applied / evaluation_failed / ...
 ```
 
 ## 配置（slo.yaml）
@@ -183,8 +175,6 @@ cp .env.example .env
 `.env` 已在 `.gitignore` 中忽略，**绝不会提交**；框架启动时用内置的 stdlib 加载器
 自动读取它（不依赖 python-dotenv）。真实环境变量优先级高于 `.env`。
 
-可配置项（主前缀 `SLO_LLM_*`，旧前缀 `LABELING_PROD_*` 仍作为兼容别名）：
-
 | 变量 | 用途 |
 | --- | --- |
 | `SLO_LLM_BASE_URL` | chat / embeddings base URL（**必填，无默认**） |
@@ -205,7 +195,7 @@ cp .env.example .env
 | 模式 | 行为 |
 | --- | --- |
 | `dry_run` | 生成候选、沙箱验证、保存报告。**不写回。** |
-| `manual_review` | 同 `dry_run`；面向人工/外部发布流程。 |
+| `manual_review` | 同 `dry_run`；面向人工 / 外部发布流程。 |
 | `auto_with_rollback` | 沙箱验证**且**评估门槛通过后写回，并生成回滚快照。 |
 
 ## CLI 命令
@@ -224,21 +214,46 @@ cp .env.example .env
 | `slo rollback-run <id>` | 用该 run 的快照回滚宿主。 |
 | `slo rollback <rollback_id>` | 用原始快照 id 回滚。 |
 
+## Python API
+
+```python
+from selfloop import EmbeddedConfig, OptimizerAgent
+
+config = EmbeddedConfig.load("slo.yaml")
+report = OptimizerAgent(config).auto()
+print(report.status)            # validated / applied / evaluation_failed / ...
+```
+
+复杂宿主可以通过 `EmbeddedAdapters` 注入自定义的 scanner / runner / evaluator /
+artifact writer；也可以按层导入，例如
+`from selfloop.reasoning import EmbeddedReflector`。
+
 ## 项目结构
 
 ```text
 .
-├── pyproject.toml                 # 打包 + slo 入口
+├── pyproject.toml                  # 打包 + slo 入口
 ├── README.md
 ├── LICENSE
-├── reference_architecture.md      # 中文参考架构文档（严格对照代码）
-├── .env.example                   # LLM 网关配置模板（复制为 .env 使用）
-├── self_loop_optimizer/           # 可导入的包（import self_loop_optimizer）
-│   └── embedded/                  # 框架本体：扫描/运行/归因/反思/评估/记忆/安全/CLI
-├── examples/embedded_multi_agent/ # 带缺陷的样板宿主项目（演示用）
-├── test/                          # 第二个样板宿主（对话 → 配置）
-└── tests/                         # 测试套件
+├── reference_architecture.md       # 中文参考架构文档
+├── .env.example                    # LLM 网关配置模板（复制为 .env 使用）
+├── selfloop/                       # 可导入的包（import selfloop），按职责分层：
+│   ├── foundation/                 #   数据模型、配置、扩展点 adapters
+│   ├── llm/                        #   LLM provider（best-effort，可降级）
+│   ├── discovery/                  #   资产扫描、节点寻址、数据接入
+│   ├── reasoning/                  #   归因、反思、评估、记忆
+│   ├── execution/                  #   黑盒运行、补丁应用、沙箱与回滚
+│   ├── pipeline/                   #   OptimizerAgent、运行历史、插件加载
+│   └── cli.py                      #   slo 命令入口
+├── examples/
+│   ├── embedded_multi_agent/       # 带缺陷的样板宿主（multi-agent 演示）
+│   └── dialogue_to_config/         # 第二个样板宿主（对话 → 配置）
+└── tests/                          # 测试套件
 ```
+
+每一层都有自己的 `__init__.py` 导出，既能从顶层
+`from selfloop import OptimizerAgent` 使用，也能按层导入
+`from selfloop.reasoning import EmbeddedReflector`。
 
 ## 测试
 
@@ -252,40 +267,39 @@ cp .env.example .env
 ## 技术栈
 
 - **语言**：Python ≥ 3.9。
-- **运行时依赖**：只有 `pandas`（仅用于旧线 `core/badcase_collector.py` 读 CSV）。整个 `embedded/` 层**全是标准库**。
-- **LLM 传输**：用 `urllib.request` 直连 OpenAI 兼容的 `/v1/chat/completions` 与 `/v1/embeddings`——不依赖任何 SDK。
-- **配置解析**：内置极小的 YAML 子集解析器（不依赖 PyYAML），同时支持 JSON。
-- **资产寻址**：基于正则的 Markdown / YAML 节点切分（`ArtifactRuleTree`）。
-- **记忆**：Markdown 文件 + embedding 余弦相似度（`bge-m3`），并有 `rg`/grep 与纯 Python 关键词的多级回退。
-- **沙箱**：`shutil.copytree` + `subprocess` 隔离运行宿主。
-- **测试**：`pytest`（开发环境另装了 `hypothesis`）。
+- **运行时依赖**：**零**。整个框架只用 Python 标准库（`pyproject.toml` 的 `dependencies = []`）。
+- **LLM 传输**：用 `urllib.request` 直连 OpenAI 兼容的 `/v1/chat/completions` 与 `/v1/embeddings`——不依赖任何 SDK，响应有大小上限。
+- **配置解析**：内置极小的 YAML 子集解析器（不依赖 PyYAML），同时支持 JSON，数值字段有类型校验。
+- **资产寻址**：基于正则的 Markdown / YAML 节点切分（`discovery/artifact_tree.py`）。
+- **记忆**：Markdown 文件 + embedding 余弦相似度（`bge-m3`），并有 `rg` / grep 与纯 Python 关键词的多级回退。
+- **沙箱**：`shutil.copytree` + `subprocess`（带超时）隔离运行宿主，验证后自动清理。
+- **测试**：`pytest`。
+
+## 安全与信任边界
+
+这一点对使用很重要：
+
+- **`runner.command` 会被当作子进程执行**，**`adapters.path` 会被 `importlib` 导入并执行其模块顶层代码**。两者都来自宿主项目自己的 `slo.yaml`。因此 **不要对你不信任的仓库运行 `slo`**——这等价于运行该仓库配置的命令 / 代码。
+- 框架只把宿主当**黑盒**：不导入宿主业务代码（adapter 插件除外，那是宿主主动声明的扩展点）。
+- 写回前**必须**经过沙箱验证；回滚会校验快照路径不会逃逸出项目根目录。
+- 子进程运行有超时（`runner.timeout`，默认 600s），网关响应有大小上限，文件读取对非 UTF-8 与 IO 错误做了容错——单个坏文件或挂起的命令不会让整个流程崩溃。
+- 密钥只从环境变量 / `.env` 读取，仓库里没有任何硬编码网关地址或 key；`.env` 已被忽略。
 
 ## 参考文献
 
-本项目实现的是这些方法的**工程化适配**，不是论文复现。下面标注每个思想在代码里的落点。
+`selfloop` 是这些方法的**工程化适配**，不是论文复现。下面标注每个思想在代码里的落点。
 
-- **ACE**（Agentic Context Engineering）——Critic → Editor → Verifier，增量 grow-and-refine。→ `embedded/reflection.py`、`core/reflector.py`、`core/curator.py`。
-- **MemAPO**——同时维护成功策略记忆与错误模式记忆。→ `core/memory_store.py`；embedded 线的 `memory.py` 是其轻量 + 语义版。
-- **ProTeGi / APO**——先产出"文本梯度"再编辑。→ `core/reflector.py` 的 `TextGradient`，embedded Critic 阶段沿用。
+- **ACE**（Agentic Context Engineering）——Critic → Editor → Verifier，增量 grow-and-refine。→ `selfloop/reasoning/reflection.py`。
+- **MemAPO**——成功策略记忆 + 错误模式记忆。→ `selfloop/reasoning/memory.py`（embedding 语义检索 + grep / 关键词回退）。
+- **ProTeGi / APO**——先产出"文本梯度"再编辑。→ `TextGradient`（`selfloop/foundation/models.py`），Critic 阶段产出。
 - **TextGrad**——把反馈抽象成可传播的文本梯度对象。→ `TextGradient` 数据结构，"先梯度后编辑"链路。
-- **ETGPO**——taxonomy-first，先归类再优先修高频失败。→ `embedded/analysis.py`、`core/error_analyzer.py`（fingerprint 显式含 taxonomy）。
+- **ETGPO**——taxonomy-first，先归类再优先修高频失败。→ `selfloop/reasoning/analysis.py`（fingerprint 显式含 taxonomy）。
 - **OPRO / GEPA**——多候选搜索 + Pareto 选择。→ 列为后续方向，**尚未实现**。
 
 各方法只吸收了与本项目目标相关的部分；完整的 context curation、computation graph、
 candidate pool、beam search、bandit ranking 等均不在当前范围内。
 
-完整的架构走读见仓库根目录的
-[`reference_architecture.md`](reference_architecture.md)（中文，严格对照当前代码）。
-
-## 安全与信任边界
-
-请把这一点讲清楚，因为它对开源使用很重要：
-
-- **`runner.command` 会被当作子进程执行**，**`adapters.path` 会被 `importlib` 导入并执行其模块顶层代码**。两者都来自宿主项目自己的 `slo.yaml`。因此 **不要对你不信任的仓库运行 `slo`**——这等价于运行该仓库配置的命令/代码。
-- 框架只把宿主当**黑盒**：不导入宿主业务代码（adapter 插件除外，那是宿主主动声明的扩展点）。
-- 写回前**必须**经过沙箱验证；回滚会校验快照路径不会逃逸出项目根目录。
-- 子进程运行有超时（`runner.timeout`，默认 600s），网关响应有大小上限，文件读取对非 UTF-8 与 IO 错误做了容错——单个坏文件或挂起的命令不会让整个流程崩溃。
-- 密钥只从环境变量 / `.env` 读取，仓库里没有任何硬编码网关地址或 key；`.env` 已被忽略。
+完整的架构走读见 [`reference_architecture.md`](reference_architecture.md)。
 
 ## 当前状态与边界
 
@@ -298,6 +312,10 @@ candidate pool、beam search、bandit ranking 等均不在当前范围内。
 
 **尚未实现**：
 
-- 多候选搜索 / candidate-pool 排序（OPRO/GEPA 风格）。
+- 多候选搜索 / candidate-pool 排序（OPRO / GEPA 风格）。
 - 比"行 / heading / key 级插入"更细的 AST 结构化编辑。
 - 长驻服务模式与线上监控 / 自动熔断。
+
+## License
+
+MIT，见 [LICENSE](LICENSE)。

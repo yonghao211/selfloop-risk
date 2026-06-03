@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Sequence
 
-from self_loop_optimizer.embedded.models import (
+from selfloop.foundation.models import (
     Artifact,
     ArtifactKind,
     ArtifactErrorPattern,
