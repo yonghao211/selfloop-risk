@@ -1,0 +1,4 @@
+tools:
+  read_file: allowed
+  search: allowed
+  write_report: allowed

@@ -1,0 +1,21 @@
+# OS / editor / tooling
+.DS_Store
+.vscode/
+.claude/
+.kiro/
+.pytest_cache/
+.hypothesis/
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# SLO runtime artifacts created during optimization runs
+.slo/
+
+# Secrets: the real .env must never be committed; .env.example is tracked
+.env
+!.env.example
+
+# Local-only design drafts (not published)
+self_loop_optimizer/docs/

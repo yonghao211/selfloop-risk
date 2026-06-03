@@ -1,0 +1,7 @@
+agents:
+  - planner
+  - worker
+  - reviewer
+edges:
+  - planner -> worker
+  - worker -> reviewer

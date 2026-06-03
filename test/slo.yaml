@@ -1,0 +1,19 @@
+project:
+  root: .
+  name: dialogue-to-config-test
+runner:
+  command: "python run_eval_tool.py --input {input_file} --output {output_file}"
+data:
+  cases: data/cases.jsonl
+  error_signals: data/errors.jsonl
+  traces: data/traces.jsonl
+artifacts:
+  auto_discover: true
+  include:
+    - skills/*.SKILL.md
+    - config/*.json
+    - config/*.md
+    - prompts/*.md
+safety:
+  mode: dry_run
+  min_evaluation_score: 0.7

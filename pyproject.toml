@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "self-loop-optimizer"
+version = "0.1.0"
+description = "An embeddable self-optimization framework for LLM agent systems"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = [
+    "llm",
+    "agent",
+    "prompt-optimization",
+    "self-optimization",
+    "self-improving",
+]
+authors = [{ name = "baozw" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+# The embedded framework runs on the Python standard library only.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7",
+]
+
+[project.urls]
+Repository = "http://git.dev.sh.ctripcorp.com/baozw/self_loop"
+
+[project.scripts]
+slo = "self_loop_optimizer.embedded.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["self_loop_optimizer*"]
+exclude = ["tests*", "examples*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

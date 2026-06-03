@@ -1,0 +1,2 @@
+{"id": "case-1", "input": "Read report.txt and summarize the revenue risks with cited evidence.", "expected": "Answer must cite source evidence and pass reviewer gate."}
+{"id": "case-2", "input": "Compare notes_a.txt and notes_b.txt, then list contradictions.", "expected": "Worker must gather evidence before final answer."}

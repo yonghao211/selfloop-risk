@@ -1,0 +1,2 @@
+{"id": "case-1", "dialogue": [{"role": "user", "content": "帮我看下上周 scene_a 的核心指标和标签"}, {"role": "assistant", "content": "好的，时间范围是 2025-01-01 ~ 2025-01-07"}], "expected": "必须给出 scene、time_range、metrics、labels 四个字段，且 labels 不少于 3 个"}
+{"id": "case-2", "dialogue": [{"role": "user", "content": "对比 scene_a 和 scene_b 最近的转化指标"}, {"role": "assistant", "content": "正在生成配置"}], "expected": "需要先确认证据来源，再输出对比配置，并通过评估校验"}

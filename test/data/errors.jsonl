@@ -1,0 +1,2 @@
+{"case_id": "case-1", "source": "judge", "message": "skill prompt 未要求校验 labels 数量，导致生成的配置缺少证据字段，评估 checklist 未拦截"}
+{"case_id": "case-2", "source": "human", "message": "对话转配置时缺少 evidence 校验，eval_config 未对缺失指标来源做评分，reviewer 直接通过了不完整配置"}

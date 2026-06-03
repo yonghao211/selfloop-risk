@@ -1,0 +1,14 @@
+{
+  "scene": "scene_a",
+  "time_range": "2025-01-01 ~ 2025-01-07",
+  "metrics": ["m1", "m2"],
+  "labels": ["label1", "label2", "label3"],
+  "filters": {
+    "channel": "all",
+    "region": "all"
+  },
+  "output": {
+    "format": "json",
+    "report_level": "summary"
+  }
+}
