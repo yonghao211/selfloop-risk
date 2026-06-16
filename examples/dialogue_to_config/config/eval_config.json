@@ -1,8 +1,18 @@
 {
-  "scene": "scene_a",
+  "risk_scene": "cash_loan_application_review",
   "time_range": "2025-01-01 ~ 2025-01-07",
-  "metrics": ["m1", "m2"],
-  "labels": ["label1", "label2", "label3"],
+  "features": ["credit_score", "overdue_days", "multi_loan_count", "device_risk_level", "debt_burden_ratio"],
+  "rules": [
+    {"name": "recent_overdue_block", "threshold": "overdue_days > 7", "decision": "manual_review"},
+    {"name": "multi_loan_block", "threshold": "multi_loan_count >= 4", "decision": "reject"},
+    {"name": "high_debt_burden", "threshold": "debt_burden_ratio > 0.55", "decision": "manual_review"}
+  ],
+  "decision_policy": ["approve", "reject", "manual_review", "adjust_credit_line"],
+  "evidence_sources": ["credit_profile", "multi_loan", "blacklist", "device_risk", "income_debt"],
+  "explainability": {
+    "required_reject_reasons": true,
+    "required_manual_review_reason": true
+  },
   "filters": {
     "channel": "all",
     "region": "all"

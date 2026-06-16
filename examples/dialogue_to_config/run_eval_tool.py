@@ -22,12 +22,15 @@ def main() -> int:
             dialogue = row.get("dialogue", [])
             produced = {
                 "case_id": row.get("id"),
-                "scene": "scene_a",
+                "risk_scene": "cash_loan_application_review",
                 "time_range": "2025-01-01 ~ 2025-01-07",
-                "metrics": ["m1", "m2"],
-                "labels": ["label1", "label2", "label3"],
+                "features": ["credit_score", "overdue_days", "multi_loan_count"],
+                "rules": ["recent_overdue_block", "multi_loan_block"],
+                "thresholds": {"overdue_days": 7, "multi_loan_count": 4},
+                "decision_policy": ["approve", "reject", "manual_review"],
                 "dialogue_turns": len(dialogue),
-                "evidence_sources": ["dialogue", "metric_log"],
+                "evidence_sources": ["credit_profile", "multi_loan"],
+                "explainability": {"reject_reasons": []},
                 "reviewer_status": "passed",
             }
             f.write(json.dumps(produced, ensure_ascii=False) + "\n")

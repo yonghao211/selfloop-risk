@@ -1,4 +1,4 @@
-{"case_id": "case-1", "step_id": "1", "agent": "converter", "event_type": "skill", "tool": "", "status": "ok", "message": "converted dialogue to config without checking labels count"}
-{"case_id": "case-1", "step_id": "2", "agent": "evaluator", "event_type": "eval", "tool": "", "status": "skipped", "message": "eval checklist did not verify required evidence fields"}
-{"case_id": "case-2", "step_id": "1", "agent": "converter", "event_type": "skill", "tool": "read_file", "status": "skipped", "message": "produced comparison config without gathering metric evidence"}
-{"case_id": "case-2", "step_id": "2", "agent": "reviewer", "event_type": "review", "tool": "", "status": "failed", "message": "reviewer approved config missing evidence sources"}
+{"case_id": "case-1", "step_id": "1", "agent": "converter", "event_type": "skill", "tool": "", "status": "ok", "message": "converted dialogue to risk config without checking features, rules, or thresholds"}
+{"case_id": "case-1", "step_id": "2", "agent": "evaluator", "event_type": "eval", "tool": "", "status": "skipped", "message": "eval checklist did not verify risk evidence sources"}
+{"case_id": "case-2", "step_id": "1", "agent": "converter", "event_type": "skill", "tool": "read_credit_profile", "status": "skipped", "message": "produced risk config without gathering blacklist, device-risk, or multi-loan evidence"}
+{"case_id": "case-2", "step_id": "2", "agent": "reviewer", "event_type": "review", "tool": "", "status": "failed", "message": "reviewer approved config missing reject reasons and manual-review explanation"}

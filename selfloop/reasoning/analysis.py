@@ -121,7 +121,8 @@ class EmbeddedErrorAnalyzer:
             return ""
         response = self._llm.complete_json(
             system_prompt=(
-                "You are an error-attribution engine for an LLM agent system. "
+                "You are an error-attribution engine for an LLM agent system, including "
+                "cash-loan risk-control workflows. "
                 "Classify the failure into exactly one taxonomy and reply with a "
                 'JSON object: {"taxonomy": "<one_value>"}. Allowed values: '
                 "review_gap, evidence_gap, tool_policy_gap, workflow_gap, "
@@ -137,15 +138,19 @@ class EmbeddedErrorAnalyzer:
 
     def _classify_heuristic(self, message: str) -> str:
         lowered = message.lower()
-        if re.search(r"reviewer|gate|approved|审核|复核|拦截", lowered):
+        if re.search(r"reviewer|gate|approved|审核|复核|拦截|compliance|合规|人工复核", lowered):
             return "review_gap"
-        if re.search(r"evidence|citation|cite|read_file|证据|引用", lowered):
+        if re.search(
+            r"evidence|citation|cite|read_file|证据|引用|征信|credit|overdue|逾期|"
+            r"multi[-_ ]?loan|多头|blacklist|黑名单|device|设备|debt|负债|income|收入|拒绝原因|解释",
+            lowered,
+        ):
             return "evidence_gap"
-        if re.search(r"tool|工具|调用|retry|search", lowered):
+        if re.search(r"tool|工具|调用|retry|search|read_credit_profile|check_blacklist|check_multi_loan|check_device", lowered):
             return "tool_policy_gap"
-        if re.search(r"workflow|planner|agent|编排|流程|handoff", lowered):
+        if re.search(r"workflow|planner|agent|编排|流程|handoff|intake|risk_analyst|fraud_checker|风控链路", lowered):
             return "workflow_gap"
-        if re.search(r"skill|技能|步骤|workflow instruction", lowered):
+        if re.search(r"skill|技能|步骤|workflow instruction|策略配置|风控配置", lowered):
             return "skill_gap"
         if re.search(r"prompt|提示词|instruction|system", lowered):
             return "prompt_gap"
@@ -168,7 +173,7 @@ class EmbeddedErrorAnalyzer:
         response = self._llm.complete_json(
             system_prompt=(
                 "You decide which host-project artifact kinds should change to fix "
-                'an agent failure. Reply with a JSON array of artifact kinds, ordered '
+                'an agent or cash-loan risk-control failure. Reply with a JSON array of artifact kinds, ordered '
                 "by importance. Allowed values: prompt, skill, tool_policy, workflow, "
                 "rule_config, eval_template. Return only the JSON array."
             ),
@@ -196,12 +201,12 @@ class EmbeddedErrorAnalyzer:
         lowered = message.lower()
         kinds: List[ArtifactKind] = []
         checks = [
-            (ArtifactKind.WORKFLOW, r"workflow|planner|reviewer|gate|agent|编排|流程"),
-            (ArtifactKind.SKILL, r"skill|worker|技能|步骤|evidence|citation|证据"),
-            (ArtifactKind.TOOL_POLICY, r"tool|read_file|search|工具|调用|retry"),
-            (ArtifactKind.PROMPT, r"prompt|提示词|instruction|planner|system"),
-            (ArtifactKind.EVAL_TEMPLATE, r"eval|judge|reviewer|checklist|评分|评测"),
-            (ArtifactKind.RULE_CONFIG, r"rule|规则|threshold|白名单|黑名单"),
+            (ArtifactKind.WORKFLOW, r"workflow|planner|reviewer|gate|agent|编排|流程|intake|risk_analyst|fraud_checker|compliance"),
+            (ArtifactKind.SKILL, r"skill|worker|技能|步骤|evidence|citation|证据|risk_analyst|风控分析|策略配置"),
+            (ArtifactKind.TOOL_POLICY, r"tool|read_file|search|工具|调用|retry|read_credit_profile|check_blacklist|check_multi_loan|check_device|征信|黑名单|多头"),
+            (ArtifactKind.PROMPT, r"prompt|提示词|instruction|planner|system|准入|授信|额度|拒绝原因"),
+            (ArtifactKind.EVAL_TEMPLATE, r"eval|judge|reviewer|checklist|评分|评测|合规|复核|解释"),
+            (ArtifactKind.RULE_CONFIG, r"rule|规则|threshold|阈值|白名单|黑名单|decision_policy|额度|授信|拒绝|manual_review"),
         ]
         for kind, pattern in checks:
             if re.search(pattern, lowered):
@@ -272,4 +277,4 @@ class EmbeddedErrorAnalyzer:
 
     def _is_failure_status(self, status: str, message: str) -> bool:
         lowered = f"{status} {message}".lower()
-        return bool(re.search(r"fail|error|missing|skipped|timeout|rejected|失败|缺失|跳过", lowered))
+        return bool(re.search(r"fail|error|missing|skipped|timeout|rejected|blocked|失败|缺失|跳过|拒绝|拦截", lowered))

@@ -1,5 +1,6 @@
-{"case_id": "case-1", "step_id": "1", "agent": "planner", "event_type": "plan", "tool": "", "status": "ok", "message": "planned answer without scheduling a reviewer gate"}
-{"case_id": "case-1", "step_id": "2", "agent": "worker", "event_type": "tool_call", "tool": "read_file", "status": "skipped", "message": "worker produced answer without reading source evidence"}
-{"case_id": "case-1", "step_id": "3", "agent": "reviewer", "event_type": "review", "tool": "", "status": "skipped", "message": "reviewer gate was not invoked before final answer"}
-{"case_id": "case-2", "step_id": "1", "agent": "worker", "event_type": "tool_call", "tool": "read_file", "status": "failed", "message": "did not gather evidence from notes before listing contradictions"}
-{"case_id": "case-2", "step_id": "2", "agent": "reviewer", "event_type": "review", "tool": "", "status": "failed", "message": "reviewer checklist approved unsupported output with missing evidence"}
+{"case_id": "case-1", "step_id": "1", "agent": "intake", "event_type": "plan", "tool": "", "status": "ok", "message": "accepted application without scheduling compliance reviewer gate"}
+{"case_id": "case-1", "step_id": "2", "agent": "risk_analyst", "event_type": "tool_call", "tool": "read_credit_profile", "status": "skipped", "message": "approved without credit evidence, overdue evidence, or debt-burden calculation"}
+{"case_id": "case-1", "step_id": "3", "agent": "compliance_reviewer", "event_type": "review", "tool": "", "status": "skipped", "message": "compliance reviewer gate was not invoked before final decision"}
+{"case_id": "case-2", "step_id": "1", "agent": "fraud_checker", "event_type": "tool_call", "tool": "check_blacklist", "status": "failed", "message": "did not gather blacklist evidence before approving the cash-loan decision"}
+{"case_id": "case-2", "step_id": "2", "agent": "fraud_checker", "event_type": "tool_call", "tool": "check_multi_loan", "status": "failed", "message": "multi-loan exposure was missing before credit-line recommendation"}
+{"case_id": "case-2", "step_id": "3", "agent": "compliance_reviewer", "event_type": "review", "tool": "", "status": "failed", "message": "compliance checklist approved unsupported output with missing reject reasons"}

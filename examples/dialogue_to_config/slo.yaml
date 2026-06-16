@@ -1,8 +1,8 @@
 project:
   root: .
-  name: dialogue-to-config-test
+  name: cash-loan-risk-config-test
 runner:
-  command: "python run_eval_tool.py --input {input_file} --output {output_file}"
+  command: "python3 run_eval_tool.py --input {input_file} --output {output_file}"
 data:
   cases: data/cases.jsonl
   error_signals: data/errors.jsonl

@@ -170,7 +170,7 @@ def _init(args) -> int:
                 "  root: .",
                 f"  name: {args.name}",
                 "runner:",
-                "  command: \"python run_agent.py --input {input_file} --output {output_file}\"",
+                "  command: \"python3 run_agent.py --input {input_file} --output {output_file}\"",
                 "data:",
                 "  cases: data/cases.jsonl",
                 "  error_signals: data/errors.jsonl",

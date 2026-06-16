@@ -1,7 +1,9 @@
 agents:
-  - planner
-  - worker
-  - reviewer
+  - intake
+  - risk_analyst
+  - fraud_checker
+  - compliance_reviewer
 edges:
-  - planner -> worker
-  - worker -> reviewer
+  - intake -> risk_analyst
+  - risk_analyst -> fraud_checker
+  - fraud_checker -> compliance_reviewer

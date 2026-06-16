@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tiny black-box multi-agent host used by the embedded optimizer demo."""
+"""Tiny black-box cash-loan risk host used by the embedded optimizer demo."""
 
 import argparse
 import json
@@ -16,13 +16,14 @@ def main():
 
     with open(args.output, "w", encoding="utf-8") as f:
         for case in cases:
-            # Deliberately flawed host behavior: no reviewer gate and no evidence.
+            # Deliberately flawed host behavior: approval without required risk evidence.
             result = {
                 "id": case.get("id"),
-                "planner": "delegate directly to worker",
-                "worker": "draft answer without file evidence",
-                "reviewer": "approved",
-                "answer": "summary generated, but missing required citation",
+                "intake": "application accepted without complete credit profile",
+                "risk_analyst": "draft approval without multi-loan or debt-burden evidence",
+                "fraud_checker": "blacklist and device-risk tools skipped",
+                "compliance_reviewer": "approved",
+                "decision": "conditional approval generated, but missing required risk evidence and reject reasons",
             }
             f.write(json.dumps(result, ensure_ascii=False) + "\n")
 

@@ -5,14 +5,19 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "selfloop"
 version = "0.1.0"
-description = "An embeddable self-optimization framework for LLM agent systems"
+description = "An embeddable self-optimization framework for cash-loan risk control workflows"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 keywords = [
     "llm",
     "agent",
+    "cash-loan",
+    "risk-control",
+    "credit-risk",
+    "fraud-detection",
     "prompt-optimization",
+    "policy-optimization",
     "self-optimization",
     "self-improving",
 ]
@@ -31,9 +36,6 @@ dependencies = []
 dev = [
     "pytest>=7",
 ]
-
-[project.urls]
-Repository = "http://git.dev.sh.ctripcorp.com/baozw/self_loop"
 
 [project.scripts]
 slo = "selfloop.cli:main"

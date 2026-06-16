@@ -1,11 +1,13 @@
-# selfloop 参考架构
+# selfloop 现金贷风控参考架构
 
-`selfloop` 是一个可嵌入的自优化框架：它接到一个已有的宿主项目上，自动发现可修改资产，
-把宿主当黑盒运行，基于错误信号做归因，用真实 LLM 生成节点级修改，在沙箱里验证后写回，
-并保留快照用于回滚。整个闭环由 `slo` CLI 驱动，每次运行都可审计。
+`selfloop` 是一个可嵌入的现金贷风控自优化框架：它接到一个已有的风控审核或策略配置宿主
+项目上，自动发现可修改资产，把宿主当黑盒运行，基于风控 badcase、错误信号和审核轨迹做
+归因，用真实 LLM 生成节点级修改，在沙箱里验证后写回，并保留快照用于回滚。整个闭环由
+`slo` CLI 驱动，每次运行都可审计。
 
 它**不是**推理框架，也不替代宿主的业务逻辑——只负责
-`badcase → 归因 → 反思 → 编辑 → 验证 → 发布 → 记忆` 这一条优化链路。
+`现金贷 badcase → 归因 → 反思 → 编辑 → 验证 → 发布 → 记忆` 这一条优化链路。真实授信、
+征信接入、反欺诈模型、人工审批和合规系统仍由宿主负责。
 
 ---
 
@@ -13,7 +15,7 @@
 
 - **低介入**：宿主只需提供一份 `slo.yaml` 和一条运行命令（或一份已有输出），简单路径下零代码改动。
 - **黑盒**：框架不导入宿主业务代码，只通过命令模板运行它、读取输出。
-- **taxonomy-first**：先把错误归类成失败模式，再决定改哪类资产，而不是逐条样本打补丁。
+- **taxonomy-first**：先把风控错误归类成证据缺失、复核缺口、工具策略缺口、流程缺口、规则配置缺口等失败模式，再决定改哪类资产，而不是逐条样本打补丁。
 - **先梯度、后编辑**：先产出"该往哪个方向改"的文本梯度，再生成可执行的节点级修改。
 - **可降级**：每个 LLM 接入点都有确定性的启发式回退，网关挂掉闭环也不中断。
 - **先验证、再写回**：任何修改先在沙箱里跑通宿主命令、过质量门槛，才写回真实项目，并留快照。
@@ -48,9 +50,9 @@ selfloop/
 | `ProjectScanner` | `discovery/scanner.py` | 自动发现可修改资产 |
 | `ArtifactRuleTree` | `discovery/artifact_tree.py` | 把资产切成可寻址节点 |
 | `AdaptiveDataAdapter` | `discovery/data.py` | 多格式数据接入（cases / errors / traces / outputs） |
-| `EmbeddedErrorAnalyzer` | `reasoning/analysis.py` | taxonomy-first 错误归因（LLM + 正则回退） |
+| `EmbeddedErrorAnalyzer` | `reasoning/analysis.py` | taxonomy-first 风控错误归因（LLM + 正则回退） |
 | `EmbeddedReflector` | `reasoning/reflection.py` | Critic → Editor → Verifier（LLM + 模板回退） |
-| `HeuristicEvaluator` / `LLMJudgeEvaluator` | `reasoning/evaluator.py` | 输出质量评估 |
+| `HeuristicEvaluator` / `LLMJudgeEvaluator` | `reasoning/evaluator.py` | 风控输出质量评估 |
 | `MarkdownGrepMemoryBackend` | `reasoning/memory.py` | 记忆存取 + embedding 语义检索 |
 | `BlackBoxRunner` | `execution/runner.py` | 用命令模板运行宿主（带超时、清理临时文件） |
 | `PatchApplier` | `execution/applier.py` | 节点级补丁插入 |
@@ -78,7 +80,7 @@ selfloop/
 
 ### 4.3 归因
 
-1. `AdaptiveDataAdapter` 读取 `error_signals` 与可选 `traces`。
+1. `AdaptiveDataAdapter` 读取风控 `error_signals` 与可选审核 `traces`。
 2. `EmbeddedErrorAnalyzer.from_signals()` 把信号融合 trace 转成 `EmbeddedBadcase`。
 3. `evaluation_before = evaluator.evaluate(outputs, badcases)`（优化前基线分）。
 4. `EmbeddedErrorAnalyzer.analyze()` 聚合成 `ArtifactErrorPattern`（失败模式）。
@@ -139,7 +141,9 @@ candidates
 `EmbeddedErrorAnalyzer` 先用 LLM 把失败信息分类到 7 类 taxonomy
 （`review_gap / evidence_gap / tool_policy_gap / workflow_gap / skill_gap /
 prompt_gap / general_failure`），并诊断该改哪些 artifact 类型；LLM 不可用时回退到正则。
-两条路径都保证把 `prompt / skill / tool_policy` 三个安全默认类型纳入。结果带 per-run 缓存。
+正则回退包含现金贷风控关键词，例如征信、反欺诈、黑名单、多头借贷、授信额度、逾期、
+拒绝原因和合规复核。两条路径都保证把 `prompt / skill / tool_policy` 三个安全默认类型纳入。
+结果带 per-run 缓存。
 
 ### 5.3 反思（`reasoning/reflection.py`）
 
@@ -154,7 +158,7 @@ prompt_gap / general_failure`），并诊断该改哪些 artifact 类型；LLM �
 ### 5.4 评估（`reasoning/evaluator.py`）
 
 - `HeuristicEvaluator`：从 badcase 提取最小要求词（reviewer / evidence / read_file /
-  planner），检查宿主输出覆盖率，得 0~1 分。
+  planner，以及风控证据、规则命中、决策、复核、解释等），检查宿主输出覆盖率，得 0~1 分。
 - `LLMJudgeEvaluator`：把失败模式 + 宿主输出交给 LLM 当裁判，返回
   `{score, failure_count, rationale}`；任何异常回退到 `HeuristicEvaluator`。
   `OptimizerAgent` 默认用它（除非 adapter 注入了自定义 evaluator）。
@@ -210,7 +214,7 @@ CLI（`cli.py`）命令见 README。典型审查发布流：`dry_run` 下 `auto`
 ## 9. 数据模型（`foundation/models.py`）
 
 ```text
-ErrorSignal / TraceEvent      原始输入信号
+ErrorSignal / TraceEvent      风控 badcase 与审核轨迹信号
    → EmbeddedBadcase          融合后的黑盒失败样本
    → ArtifactErrorPattern     聚合后的失败模式（taxonomy + fingerprint + target_kinds）
 TextGradient                  Critic 输出的"方向性反馈"
@@ -251,11 +255,11 @@ eval_template / memory / unknown`。
 ## 12. 能力边界
 
 **已实现并有测试覆盖**：低介入接入、自动资产扫描、多格式数据接入、黑盒运行、
-taxonomy-first 归因、节点级补丁、真实 LLM 归因 / 反思 / 评估、embedding 语义记忆
+面向现金贷风控 badcase 的 taxonomy-first 归因、节点级补丁、真实 LLM 归因 / 反思 / 评估、embedding 语义记忆
 （均带启发式回退）、沙箱验证、评估门禁、写回、回滚快照、run history、CLI。
 
 **尚未实现**：多候选搜索 / candidate-pool 排序（OPRO / GEPA 风格）、更细的 AST 结构化编辑、
-长驻服务模式与线上监控 / 自动熔断。
+长驻服务模式与线上监控 / 自动熔断、真实征信/反欺诈外部服务接入、生产风控模型治理和人工审批平台。
 
 ## 13. 验收
 

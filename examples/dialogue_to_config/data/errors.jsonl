@@ -1,2 +1,2 @@
-{"case_id": "case-1", "source": "judge", "message": "skill prompt 未要求校验 labels 数量，导致生成的配置缺少证据字段，评估 checklist 未拦截"}
-{"case_id": "case-2", "source": "human", "message": "对话转配置时缺少 evidence 校验，eval_config 未对缺失指标来源做评分，reviewer 直接通过了不完整配置"}
+{"case_id": "case-1", "source": "judge", "message": "skill prompt 未要求校验风控 features、rules、thresholds 和 evidence_sources，导致现金贷策略配置缺少证据字段，评估 checklist 未拦截"}
+{"case_id": "case-2", "source": "human", "message": "对话转风控配置时缺少黑名单、设备风险、多头借贷 evidence 校验，eval_config 未对拒绝原因和人工复核解释做评分，reviewer 直接通过了不完整配置"}

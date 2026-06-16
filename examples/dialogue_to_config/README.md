@@ -1,17 +1,17 @@
-# 本地测试项目
+# 现金贷风控策略配置示例
 
-这是一个最小的“对话 -> 配置 -> 评估报告”测试宿主，用来验证
-`selfloop` 在真实使用场景里的闭环。
+这是一个最小的“风控需求对话 -> 策略配置 -> 评估报告”测试宿主，用来验证
+`selfloop` 在现金贷风控配置场景里的闭环。
 
 ## 结构
 
 - `slo.yaml`：框架接入配置
-- `skills/dialogue_to_config.SKILL.md`：把对话转成配置的规则说明
-- `config/eval_config.json`：评估配置模板
+- `skills/dialogue_to_config.SKILL.md`：把风控需求对话转成策略配置的规则说明
+- `config/eval_config.json`：现金贷风控策略评估配置模板
 - `run_eval_tool.py`：评估工具，读取样本并输出报告
-- `data/cases.jsonl`：对话样本和错误生成配置
+- `data/cases.jsonl`：风控策略对话样本和错误生成配置
 - `data/errors.jsonl`：badcase 说明
-- `data/traces.jsonl`：可选的多轮对话轨迹
+- `data/traces.jsonl`：可选的策略生成与复核轨迹
 
 ## 使用
 

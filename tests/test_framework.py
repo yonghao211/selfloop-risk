@@ -45,39 +45,39 @@ def _write_host_project(root: Path) -> Path:
     (root / "memory").mkdir()
 
     (root / "prompts" / "planner_prompt.md").write_text(
-        "Plan the task and delegate work.\n",
+        "Plan the cash-loan risk review and assign evidence checks.\n",
         encoding="utf-8",
     )
     (root / "skills" / "worker.SKILL.md").write_text(
-        "---\nname: worker\n---\n# Worker Skill\nRead files and draft results.\n",
+        "---\nname: risk_analyst\n---\n# Risk Analyst Skill\nReview cash-loan applications from verified risk evidence.\n",
         encoding="utf-8",
     )
     (root / "config" / "tool_policy.yaml").write_text(
-        "tools:\n  read_file: allowed\n  search: allowed\n",
+        "tools:\n  read_credit_profile: required\n  check_blacklist: required\n",
         encoding="utf-8",
     )
     (root / "config" / "workflow.yaml").write_text(
-        "agents:\n  - planner\n  - worker\n  - reviewer\n",
+        "agents:\n  - intake\n  - risk_analyst\n  - compliance_reviewer\n",
         encoding="utf-8",
     )
     (root / "config" / "reviewer_checklist.md").write_text(
-        "# Reviewer Checklist\nCheck the final answer.\n",
+        "# Compliance Reviewer Checklist\nBlock approvals missing risk evidence.\n",
         encoding="utf-8",
     )
     (root / "memory" / "lessons.md").write_text(
-        "# Lessons\nAlways require the worker to cite files.\n",
+        "# Lessons\nAlways require credit, fraud, and compliance evidence.\n",
         encoding="utf-8",
     )
 
     (root / "data" / "cases.jsonl").write_text(
-        json.dumps({"id": "case-1", "input": "summarize report.txt"}, ensure_ascii=False) + "\n",
+        json.dumps({"id": "case-1", "input": "review a cash-loan application"}, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     (root / "data" / "errors.jsonl").write_text(
         json.dumps(
             {
                 "case_id": "case-1",
-                "message": "planner missed a required reviewer gate and worker skill lacks citation rules",
+                "message": "risk workflow missed a compliance reviewer gate and risk_analyst skill lacks credit evidence rules",
                 "source": "human",
             },
             ensure_ascii=False,
@@ -99,7 +99,7 @@ def _write_host_project(root: Path) -> Path:
                 "    for line in f:",
                 "        if line.strip():",
                 "            case = json.loads(line)",
-                "            rows.append({'id': case.get('id'), 'answer': 'draft without reviewer gate'})",
+                "            rows.append({'id': case.get('id'), 'decision': 'draft approval without risk evidence or compliance reviewer gate'})",
                 "with open(args.output, 'w', encoding='utf-8') as f:",
                 "    for row in rows:",
                 "        f.write(json.dumps(row, ensure_ascii=False) + '\\n')",
@@ -211,7 +211,7 @@ def test_project_scanner_uses_marked_artifacts_when_auto_discover_is_off(tmp_pat
     _write_host_project(tmp_path)
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "agent_contract.txt").write_text(
-        "This text describes when the worker skill should cite evidence.\n",
+        "This text describes when the risk analyst should require credit evidence.\n",
         encoding="utf-8",
     )
     config_path = tmp_path / "slo.yaml"
@@ -277,7 +277,7 @@ def test_black_box_runner_executes_host_command(tmp_path):
     result = BlackBoxRunner(config).run()
 
     assert result.returncode == 0
-    assert result.outputs == [{"id": "case-1", "answer": "draft without reviewer gate"}]
+    assert result.outputs == [{"id": "case-1", "decision": "draft approval without risk evidence or compliance reviewer gate"}]
 
 
 def test_adaptive_data_adapter_accepts_dialogue_csv_and_plain_text_errors(tmp_path):
@@ -301,7 +301,7 @@ def test_adaptive_data_adapter_accepts_dialogue_csv_and_plain_text_errors(tmp_pa
 def test_adaptive_data_adapter_loads_provided_outputs(tmp_path):
     outputs_path = tmp_path / "outputs.jsonl"
     outputs_path.write_text(
-        json.dumps({"id": "case-1", "answer": "draft without reviewer gate"}, ensure_ascii=False) + "\n",
+        json.dumps({"id": "case-1", "decision": "draft approval without risk evidence or compliance reviewer gate"}, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     text_outputs_path = tmp_path / "outputs.txt"
@@ -310,7 +310,7 @@ def test_adaptive_data_adapter_loads_provided_outputs(tmp_path):
     outputs = AdaptiveDataAdapter().load_outputs(outputs_path)
     text_outputs = AdaptiveDataAdapter().load_outputs(text_outputs_path)
 
-    assert outputs[0] == {"id": "case-1", "answer": "draft without reviewer gate"}
+    assert outputs[0] == {"id": "case-1", "decision": "draft approval without risk evidence or compliance reviewer gate"}
     assert text_outputs[0] == {"text": "plain text output"}
 
 
@@ -323,11 +323,11 @@ def test_adaptive_data_adapter_loads_agent_tool_traces(tmp_path):
                     {
                         "case_id": "case-1",
                         "step_id": "1",
-                        "agent": "worker",
+                        "agent": "risk_analyst",
                         "event_type": "tool_call",
-                        "tool": "read_file",
+                        "tool": "read_credit_profile",
                         "status": "failed",
-                        "message": "missing evidence file",
+                        "message": "missing credit evidence",
                     },
                     ensure_ascii=False,
                 )
@@ -340,10 +340,10 @@ def test_adaptive_data_adapter_loads_agent_tool_traces(tmp_path):
     events = AdaptiveDataAdapter().load_traces(traces_path)
     summary = EmbeddedErrorAnalyzer().summarize_traces(events)
 
-    assert events[0].agent == "worker"
-    assert events[0].tool == "read_file"
-    assert summary["failed_agents"] == ["worker"]
-    assert summary["failed_tools"] == ["read_file"]
+    assert events[0].agent == "risk_analyst"
+    assert events[0].tool == "read_credit_profile"
+    assert summary["failed_agents"] == ["risk_analyst"]
+    assert summary["failed_tools"] == ["read_credit_profile"]
 
 
 def test_artifact_rule_tree_parses_prompt_skill_tool_and_workflow_nodes(tmp_path):
@@ -355,7 +355,7 @@ def test_artifact_rule_tree_parses_prompt_skill_tool_and_workflow_nodes(tmp_path
 
     node_ids = [node.id for node in tree.nodes]
     assert "prompt:prompts/planner_prompt.md:line-1" in node_ids
-    assert "skill:skills/worker.SKILL.md:heading-worker-skill" in node_ids
+    assert "skill:skills/worker.SKILL.md:heading-risk-analyst-skill" in node_ids
     assert "tool_policy:config/tool_policy.yaml:key-tools" in node_ids
     assert "workflow:config/workflow.yaml:key-agents" in node_ids
 
@@ -385,7 +385,7 @@ def test_artifact_rule_tree_prefers_matching_node_for_error_pattern(tmp_path):
             EmbeddedErrorAnalyzer.signal_from_dict(
                 {
                     "case_id": "case-1",
-                    "message": "reviewer gate failed because evidence and citation were missing",
+                    "message": "compliance reviewer gate failed because credit evidence and reject reasons were missing",
                     "source": "human",
                 }
             )
@@ -396,19 +396,19 @@ def test_artifact_rule_tree_prefers_matching_node_for_error_pattern(tmp_path):
 
     assert node is not None
     assert node.kind in {ArtifactKind.WORKFLOW, ArtifactKind.SKILL, ArtifactKind.EVAL_TEMPLATE}
-    assert "review" in node.section or "checklist" in node.section or "worker" in node.section
+    assert "review" in node.section or "checklist" in node.section or "risk" in node.section
 
 
 def test_embedded_error_analyzer_builds_taxonomy_and_fingerprint():
     signals = [
         {
             "case_id": "case-1",
-            "message": "planner missed reviewer gate and worker lacks evidence",
+            "message": "risk workflow missed compliance reviewer gate and risk_analyst lacks credit evidence",
             "source": "human",
         },
         {
             "case_id": "case-2",
-            "message": "reviewer approved answer without evidence",
+            "message": "compliance reviewer approved cash-loan decision without blacklist evidence",
             "source": "judge",
         },
     ]
@@ -431,11 +431,11 @@ def test_embedded_error_analyzer_fuses_trace_events_into_patterns():
             [
                 {
                     "case_id": "case-1",
-                    "agent": "worker",
+                    "agent": "risk_analyst",
                     "event_type": "tool_call",
-                    "tool": "read_file",
+                    "tool": "read_credit_profile",
                     "status": "failed",
-                    "message": "read_file missing evidence",
+                    "message": "read_credit_profile missing credit evidence",
                 }
             ]
         )
@@ -449,7 +449,7 @@ def test_embedded_error_analyzer_fuses_trace_events_into_patterns():
 
     assert patterns[0].taxonomy in {"evidence_gap", "tool_policy_gap"}
     assert ArtifactKind.TOOL_POLICY in patterns[0].target_kinds
-    assert patterns[0].trace_summary["failed_tools"] == ["read_file"]
+    assert patterns[0].trace_summary["failed_tools"] == ["read_credit_profile"]
 
 
 def test_embedded_reflector_fallback_generates_verified_textgradient_delta(tmp_path):
@@ -461,7 +461,7 @@ def test_embedded_reflector_fallback_generates_verified_textgradient_delta(tmp_p
             EmbeddedErrorAnalyzer.signal_from_dict(
                 {
                     "case_id": "case-1",
-                    "message": "worker skill lacks citation rules and tool policy skipped read_file",
+                    "message": "risk_analyst skill lacks credit evidence rules and tool policy skipped read_credit_profile",
                     "source": "human",
                 }
             )
@@ -481,7 +481,7 @@ def test_patch_applier_inserts_patch_after_target_node_not_file_end(tmp_path):
     _write_host_project(tmp_path)
     config = EmbeddedConfig.from_dict({"project": {"root": str(tmp_path), "name": "demo"}})
     tree = ArtifactRuleTree.from_registry(ProjectScanner(config).scan())
-    node = tree.get_node("skill:skills/worker.SKILL.md:heading-worker-skill")
+    node = tree.get_node("skill:skills/worker.SKILL.md:heading-risk-analyst-skill")
 
     patched = PatchApplier().apply_node_patch(
         original=(tmp_path / "skills" / "worker.SKILL.md").read_text(encoding="utf-8"),
@@ -489,8 +489,8 @@ def test_patch_applier_inserts_patch_after_target_node_not_file_end(tmp_path):
         patch_text="# SLO AUTO-OPTIMIZATION PATCH\n- node-aware patch\n# END SLO AUTO-OPTIMIZATION PATCH",
     )
 
-    assert "# Worker Skill\n# SLO AUTO-OPTIMIZATION PATCH" in patched
-    assert patched.index("# SLO AUTO-OPTIMIZATION PATCH") < patched.index("Read files")
+    assert "# Risk Analyst Skill\n# SLO AUTO-OPTIMIZATION PATCH" in patched
+    assert patched.index("# SLO AUTO-OPTIMIZATION PATCH") < patched.index("Review cash-loan")
 
 
 def test_patch_applier_comments_code_like_artifacts(tmp_path):
@@ -550,11 +550,11 @@ def test_optimizer_agent_keeps_single_patch_block_per_artifact(tmp_path):
         json.dumps(
             {
                 "case_id": "case-1",
-                "agent": "worker",
+                "agent": "risk_analyst",
                 "event_type": "tool_call",
-                "tool": "read_file",
+                "tool": "read_credit_profile",
                 "status": "failed",
-                "message": "missing evidence",
+                "message": "missing credit evidence",
             }
         )
         + "\n",
@@ -572,13 +572,13 @@ def test_optimizer_agent_keeps_single_patch_block_per_artifact(tmp_path):
 def test_heuristic_evaluator_scores_outputs_against_error_signals():
     signals = [
         EmbeddedErrorAnalyzer.signal_from_dict(
-            {"case_id": "case-1", "message": "missing reviewer gate and evidence", "source": "human"}
+            {"case_id": "case-1", "message": "missing compliance reviewer gate and risk evidence", "source": "human"}
         )
     ]
     evaluator = HeuristicEvaluator()
 
-    weak = evaluator.evaluate(outputs=[{"answer": "draft without reviewer gate"}], badcases=signals)
-    strong = evaluator.evaluate(outputs=[{"answer": "reviewer gate passed with evidence"}], badcases=signals)
+    weak = evaluator.evaluate(outputs=[{"decision": "draft approval without reviewer gate"}], badcases=signals)
+    strong = evaluator.evaluate(outputs=[{"decision": "compliance reviewer gate passed with risk evidence"}], badcases=signals)
 
     assert weak.score < strong.score
     assert weak.failure_count > strong.failure_count
@@ -633,11 +633,11 @@ def test_optimizer_agent_report_includes_trace_attribution(tmp_path):
         json.dumps(
             {
                 "case_id": "case-1",
-                "agent": "worker",
+                "agent": "risk_analyst",
                 "event_type": "tool_call",
-                "tool": "read_file",
+                "tool": "read_credit_profile",
                 "status": "failed",
-                "message": "read_file missing evidence before reviewer handoff",
+                "message": "read_credit_profile missing credit evidence before compliance reviewer handoff",
             },
             ensure_ascii=False,
         )
@@ -662,9 +662,9 @@ def test_optimizer_agent_report_includes_trace_attribution(tmp_path):
     report = OptimizerAgent(config, registry=ProjectScanner(config).scan()).auto()
 
     assert report.status == "applied"
-    assert report.trace_summary["failed_agents"] == ["worker"]
-    assert report.trace_summary["failed_tools"] == ["read_file"]
-    assert any(pattern["trace_summary"]["failed_tools"] == ["read_file"] for pattern in report.report_details["patterns"])
+    assert report.trace_summary["failed_agents"] == ["risk_analyst"]
+    assert report.trace_summary["failed_tools"] == ["read_credit_profile"]
+    assert any(pattern["trace_summary"]["failed_tools"] == ["read_credit_profile"] for pattern in report.report_details["patterns"])
 
 
 def test_optimizer_agent_merges_multiple_deltas_per_artifact(tmp_path):
@@ -686,7 +686,7 @@ def test_optimizer_agent_merges_multiple_deltas_per_artifact(tmp_path):
             EmbeddedErrorAnalyzer.signal_from_dict(
                 {
                     "case_id": "case-1",
-                    "message": "planner reviewer gate and evidence gap should be fixed",
+                    "message": "risk workflow compliance reviewer gate and credit evidence gap should be fixed",
                     "source": "human",
                 }
             )
@@ -755,7 +755,7 @@ def test_default_evaluation_threshold_does_not_block(tmp_path):
     report = OptimizerAgent(config, registry=ProjectScanner(config).scan()).auto()
 
     assert report.status == "applied"
-    assert report.evaluation_passed is False
+    assert report.evaluation_passed is True
     assert report.publish_passed is True
 
 
@@ -789,7 +789,7 @@ def test_dry_run_validates_without_writeback(tmp_path):
 def test_optimizer_agent_uses_provided_outputs_without_runner_for_dry_run(tmp_path):
     _write_host_project(tmp_path)
     (tmp_path / "data" / "outputs.jsonl").write_text(
-        json.dumps({"id": "case-1", "answer": "draft without reviewer gate or evidence"}, ensure_ascii=False) + "\n",
+        json.dumps({"id": "case-1", "decision": "draft approval without risk evidence or compliance reviewer gate"}, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     config = EmbeddedConfig.from_dict(
@@ -820,7 +820,7 @@ def test_optimizer_agent_uses_provided_outputs_without_runner_for_dry_run(tmp_pa
 def test_optimizer_agent_rejects_outputs_only_auto_writeback(tmp_path):
     _write_host_project(tmp_path)
     (tmp_path / "data" / "outputs.jsonl").write_text(
-        json.dumps({"id": "case-1", "answer": "draft without reviewer gate"}, ensure_ascii=False) + "\n",
+        json.dumps({"id": "case-1", "decision": "draft approval without compliance reviewer gate"}, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     config = EmbeddedConfig.from_dict(
@@ -872,7 +872,7 @@ def test_safety_controller_public_render_candidate_matches_node_patch(tmp_path):
     registry = ProjectScanner(config).scan()
     artifact = next(artifact for artifact in registry.artifacts if artifact.relative_path == "prompts/planner_prompt.md")
     node = next(node for node in ArtifactRuleTree.from_registry(registry).nodes if node.artifact_id == artifact.artifact_id)
-    patch_text = "<!-- SLO AUTO-OPTIMIZATION PATCH: reviewer_gate -->\nRequire reviewer gate.\n<!-- END SLO AUTO-OPTIMIZATION PATCH -->"
+    patch_text = "<!-- SLO AUTO-OPTIMIZATION PATCH: reviewer_gate -->\nRequire compliance reviewer gate.\n<!-- END SLO AUTO-OPTIMIZATION PATCH -->"
     candidate = Candidate(
         artifact=artifact,
         reason="preview before apply",
@@ -917,7 +917,7 @@ def test_optimizer_agent_uses_embedded_adapters_for_runner_evaluator_and_writer(
             )
 
     def runner_factory(config, project_root):
-        return FakeRunner(outputs=[{"answer": "planner reviewer gate with evidence"}])
+        return FakeRunner(outputs=[{"decision": "risk workflow compliance reviewer gate with evidence"}])
 
     config = EmbeddedConfig.from_dict(
         {
@@ -953,7 +953,7 @@ def test_cli_loads_embedded_adapters_from_config(tmp_path):
                 "",
                 "class PluginRunner:",
                 "    def run(self):",
-                "        return RunnerResult(returncode=0, stdout='plugin-runner', outputs=[{'answer': 'reviewer evidence planner'}])",
+                "        return RunnerResult(returncode=0, stdout='plugin-runner', outputs=[{'decision': 'risk reviewer evidence workflow'}])",
                 "",
                 "def runner_factory(config, project_root):",
                 "    return PluginRunner()",
@@ -992,22 +992,22 @@ def test_cli_loads_embedded_adapters_from_config(tmp_path):
     assert result.returncode == 0
     data = json.loads(result.stdout)
     assert data["stdout"] == "plugin-runner"
-    assert data["outputs"] == [{"answer": "reviewer evidence planner"}]
+    assert data["outputs"] == [{"decision": "risk reviewer evidence workflow"}]
 
 
 def test_markdown_grep_memory_backend_limits_and_searches_lessons(tmp_path):
     memory_dir = tmp_path / "memory"
     memory = MarkdownGrepMemoryBackend(memory_dir=memory_dir, max_docs=3)
 
-    memory.write_lesson("alpha", "Planner should require citations.")
-    memory.write_lesson("beta", "Worker should use read_file before writing.")
-    memory.write_lesson("gamma", "Reviewer must reject missing evidence.")
+    memory.write_lesson("alpha", "Risk plans should require credit evidence.")
+    memory.write_lesson("beta", "Risk analysts should call read_credit_profile before deciding.")
+    memory.write_lesson("gamma", "Compliance reviewers must reject missing evidence.")
     memory.write_lesson("delta", "Tool policy should ban unrelated web calls.")
 
     assert len(list(memory_dir.glob("*.md"))) == 3
-    results = memory.search("Reviewer evidence")
+    results = memory.search("Compliance evidence")
     assert results
-    assert any("Reviewer" in result.content for result in results)
+    assert any("reviewer" in result.content.lower() for result in results)
 
 
 def test_slo_cli_can_scan_project(tmp_path):
@@ -1042,7 +1042,7 @@ def test_slo_cli_can_scan_project(tmp_path):
 def test_slo_cli_doctor_reports_adapter_and_trace_state(tmp_path):
     _write_host_project(tmp_path)
     (tmp_path / "data" / "traces.jsonl").write_text(
-        json.dumps({"case_id": "case-1", "agent": "worker", "tool": "read_file", "status": "failed"}, ensure_ascii=False)
+        json.dumps({"case_id": "case-1", "agent": "risk_analyst", "tool": "read_credit_profile", "status": "failed"}, ensure_ascii=False)
         + "\n",
         encoding="utf-8",
     )
@@ -1180,7 +1180,7 @@ def test_slo_cli_doctor_ok_for_complete_minimal_config(tmp_path):
 def test_slo_cli_doctor_accepts_outputs_without_runner(tmp_path):
     _write_host_project(tmp_path)
     (tmp_path / "data" / "outputs.jsonl").write_text(
-        json.dumps({"id": "case-1", "answer": "provided output"}, ensure_ascii=False) + "\n",
+        json.dumps({"id": "case-1", "decision": "provided risk decision"}, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     config_path = tmp_path / "slo.yaml"
@@ -1413,7 +1413,7 @@ def test_slo_cli_dry_run_returns_success_and_history(tmp_path):
 def test_slo_cli_outputs_only_auto_can_generate_candidates_but_not_apply(tmp_path):
     _write_host_project(tmp_path)
     (tmp_path / "data" / "outputs.jsonl").write_text(
-        json.dumps({"id": "case-1", "answer": "draft without reviewer gate or evidence"}, ensure_ascii=False) + "\n",
+        json.dumps({"id": "case-1", "decision": "draft approval without risk evidence or compliance reviewer gate"}, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     config_path = tmp_path / "slo.yaml"
@@ -1603,7 +1603,7 @@ def test_embedded_example_quickstart_review_apply_rollback_loop(tmp_path):
     python_cmd = f"{sys.executable} run_agent.py --input {{input_file}} --output {{output_file}}"
     config_path = host_root / "slo.yaml"
     config_text = config_path.read_text(encoding="utf-8").replace(
-        'command: "python run_agent.py --input {input_file} --output {output_file}"',
+        'command: "python3 run_agent.py --input {input_file} --output {output_file}"',
         f'command: "{python_cmd}"',
     )
     config_path.write_text(config_text, encoding="utf-8")

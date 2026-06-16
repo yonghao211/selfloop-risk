@@ -52,10 +52,20 @@ class HeuristicEvaluator:
     def _required_terms(self, badcases: List[EmbeddedBadcase]) -> List[str]:
         terms = []
         mapping = {
-            r"reviewer|gate|审核|复核": "reviewer",
-            r"evidence|citation|cite|证据|引用": "evidence",
+            r"reviewer|gate|审核|复核|compliance|合规|人工复核": "reviewer",
+            r"evidence|citation|cite|证据|引用|evidence_sources": "evidence",
             r"tool|read_file|search|工具": "read_file",
             r"workflow|planner|agent|编排": "planner",
+            r"risk|风控|现金贷|准入": "risk",
+            r"credit|征信|授信": "credit",
+            r"overdue|逾期": "overdue",
+            r"multi[-_ ]?loan|多头": "multi",
+            r"blacklist|黑名单": "blacklist",
+            r"device|设备": "device",
+            r"debt|负债": "debt",
+            r"rule|rules|规则|threshold|thresholds|阈值": "rules",
+            r"decision|approve|approval|reject|拒绝|通过|决策|额度": "decision",
+            r"reason|reasons|原因|解释|explainability": "reason",
         }
         combined = "\n".join(case.message for case in badcases).lower()
         for pattern, term in mapping.items():

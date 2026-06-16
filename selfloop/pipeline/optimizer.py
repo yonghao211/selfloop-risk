@@ -32,12 +32,25 @@ from selfloop.discovery.scanner import ProjectScanner
 
 
 _KEYWORDS_BY_KIND = {
-    ArtifactKind.PROMPT: {"prompt", "提示词", "system", "planner", "instruction", "计划"},
-    ArtifactKind.SKILL: {"skill", "技能", "worker", "工具使用", "citation", "evidence", "证据"},
-    ArtifactKind.TOOL_POLICY: {"tool", "工具", "调用", "retry", "search", "read_file"},
-    ArtifactKind.WORKFLOW: {"workflow", "编排", "agent", "planner", "reviewer", "gate", "流程"},
-    ArtifactKind.RULE_CONFIG: {"rule", "规则", "threshold", "白名单", "黑名单"},
-    ArtifactKind.EVAL_TEMPLATE: {"eval", "judge", "reviewer", "checklist", "评分", "评测"},
+    ArtifactKind.PROMPT: {"prompt", "提示词", "system", "planner", "instruction", "计划", "准入", "授信", "额度", "拒绝原因"},
+    ArtifactKind.SKILL: {"skill", "技能", "worker", "risk_analyst", "工具使用", "citation", "evidence", "证据", "风控分析"},
+    ArtifactKind.TOOL_POLICY: {
+        "tool",
+        "工具",
+        "调用",
+        "retry",
+        "search",
+        "read_file",
+        "read_credit_profile",
+        "check_blacklist",
+        "check_multi_loan",
+        "check_device_risk",
+        "征信",
+        "多头",
+    },
+    ArtifactKind.WORKFLOW: {"workflow", "编排", "agent", "planner", "reviewer", "gate", "流程", "intake", "fraud_checker", "compliance"},
+    ArtifactKind.RULE_CONFIG: {"rule", "rules", "规则", "threshold", "thresholds", "白名单", "黑名单", "decision_policy", "manual_review"},
+    ArtifactKind.EVAL_TEMPLATE: {"eval", "judge", "reviewer", "checklist", "评分", "评测", "合规", "复核", "解释"},
 }
 
 
@@ -367,20 +380,20 @@ class OptimizerAgent:
         for kind, keywords in _KEYWORDS_BY_KIND.items():
             scored[kind] = sum(1 for keyword in keywords if keyword.lower() in lowered)
         ranked = [kind for kind, score in sorted(scored.items(), key=lambda item: item[1], reverse=True) if score > 0]
-        if ArtifactKind.PROMPT not in ranked and re.search(r"planner|prompt|提示词|instruction|计划", lowered):
+        if ArtifactKind.PROMPT not in ranked and re.search(r"planner|prompt|提示词|instruction|计划|准入|授信|额度|拒绝原因", lowered):
             ranked.append(ArtifactKind.PROMPT)
-        if ArtifactKind.SKILL not in ranked and re.search(r"worker|skill|工具使用|证据|citation", lowered):
+        if ArtifactKind.SKILL not in ranked and re.search(r"worker|skill|risk_analyst|工具使用|证据|citation|风控分析", lowered):
             ranked.append(ArtifactKind.SKILL)
-        if ArtifactKind.TOOL_POLICY not in ranked and re.search(r"tool|read_file|search|工具|调用", lowered):
+        if ArtifactKind.TOOL_POLICY not in ranked and re.search(r"tool|read_file|search|read_credit_profile|check_blacklist|check_multi_loan|工具|调用|征信|黑名单|多头", lowered):
             ranked.append(ArtifactKind.TOOL_POLICY)
-        if ArtifactKind.WORKFLOW not in ranked and re.search(r"planner|reviewer|gate|agent|编排", lowered):
+        if ArtifactKind.WORKFLOW not in ranked and re.search(r"planner|reviewer|gate|agent|编排|workflow|intake|fraud_checker|compliance", lowered):
             ranked.append(ArtifactKind.WORKFLOW)
         return ranked[:6]
 
     def _diagnose_with_llm(self, text: str) -> List[ArtifactKind]:
         try:
             response = self._llm.complete(
-                system_prompt="You diagnose which artifact kinds should change. Output JSON list only.",
+                system_prompt="You diagnose which artifact kinds should change for an agent or cash-loan risk-control failure. Output JSON list only.",
                 user_prompt=(
                     "Choose from prompt, skill, tool_policy, workflow, rule_config, eval_template. "
                     f"Error signals:\n{text}"
@@ -412,17 +425,17 @@ class OptimizerAgent:
     def _patch_for(self, kind: ArtifactKind, text: str) -> str:
         summary = " ".join(text.strip().split())[:500] or "black-box failure"
         if kind == ArtifactKind.PROMPT:
-            body = "Before final output, explicitly check the known error signal and state which requirement was verified."
+            body = "Before final output, explicitly check the cash-loan risk signal and state which evidence supports the decision."
         elif kind == ArtifactKind.SKILL:
-            body = "When using this skill, require evidence from the available input/tool output and reject unsupported conclusions."
+            body = "When using this skill, require credit, multi-loan, blacklist, device-risk, and debt-burden evidence before any approval, rejection, or credit-line recommendation."
         elif kind == ArtifactKind.TOOL_POLICY:
-            body = "Prefer evidence-gathering tools before generation tools; retry once when required evidence is missing."
+            body = "Prefer risk-evidence tools before generation tools; retry once when credit, fraud, multi-loan, or device-risk evidence is missing."
         elif kind == ArtifactKind.WORKFLOW:
-            body = "Add a reviewer gate after worker output; the reviewer must block answers missing required evidence or task coverage."
+            body = "Add a compliance reviewer gate after risk and fraud checks; the reviewer must block approvals missing required evidence, rule hits, or reject reasons."
         elif kind == ArtifactKind.EVAL_TEMPLATE:
-            body = "Score failures for missing evidence, skipped reviewer checks, wrong tool order, and unsupported conclusions."
+            body = "Score failures for missing risk evidence, skipped compliance review, wrong tool order, unsupported approvals, and missing rejection explanations."
         elif kind == ArtifactKind.RULE_CONFIG:
-            body = "Add a guardrail rule for the observed failure pattern and keep the previous behavior as regression baseline."
+            body = "Add a risk-control guardrail rule for the observed failure pattern and keep the previous behavior as regression baseline."
         else:
             body = "Record this failure pattern as a reusable lesson."
         return (

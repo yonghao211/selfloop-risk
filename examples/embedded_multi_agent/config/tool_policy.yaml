@@ -1,4 +1,7 @@
 tools:
-  read_file: allowed
-  search: allowed
-  write_report: allowed
+  read_credit_profile: required
+  check_blacklist: required
+  check_multi_loan: required
+  check_device_risk: required
+  calculate_debt_burden: required
+  write_risk_report: allowed

@@ -1,2 +1,2 @@
-{"case_id": "case-1", "source": "human", "message": "planner skipped reviewer gate; worker skill lacks citation and evidence rules; tool policy should require read_file before final writing"}
-{"case_id": "case-2", "source": "judge", "message": "multi-agent workflow approved unsupported output; reviewer checklist failed to block missing evidence"}
+{"case_id": "case-1", "source": "human", "message": "risk workflow skipped compliance reviewer gate; risk_analyst approved without credit evidence, overdue evidence, or debt-burden rules; tool policy should require read_credit_profile before final decision"}
+{"case_id": "case-2", "source": "judge", "message": "cash-loan workflow approved unsupported output; fraud_checker skipped blacklist and multi-loan evidence; compliance reviewer failed to block missing reject reasons"}

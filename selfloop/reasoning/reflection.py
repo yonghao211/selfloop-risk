@@ -66,7 +66,7 @@ class EmbeddedReflector:
         response = self._llm.complete_json(
             system_prompt=(
                 "You are the Critic in a self-optimization loop for an LLM agent "
-                "system. Given a recurring failure mode, produce a concise root-cause "
+                "system, including cash-loan risk-control workflows. Given a recurring failure mode, produce a concise root-cause "
                 "analysis. Reply with JSON only: "
                 '{"error_summary": str, "prompt_blame": str, '
                 '"semantic_direction": str, "confidence": "low|medium|high"}. '
@@ -146,13 +146,13 @@ class EmbeddedReflector:
 
     def _direction(self, pattern: ArtifactErrorPattern) -> str:
         if pattern.taxonomy == "review_gap":
-            return "add explicit reviewer gate and rejection criteria"
+            return "add explicit compliance reviewer gate and rejection criteria"
         if pattern.taxonomy == "evidence_gap":
-            return "require evidence collection before final answer"
+            return "require risk evidence collection before final decision"
         if pattern.taxonomy == "tool_policy_gap":
-            return "prefer evidence-gathering tools before generation"
+            return "call required risk-evidence tools before generation"
         if pattern.taxonomy == "workflow_gap":
-            return "make agent handoff and review responsibilities explicit"
+            return "make risk-analysis, fraud-check, and compliance handoffs explicit"
         return "add narrow guardrail for observed failure mode"
 
     def _delta_content(self, kind: ArtifactKind, gradient: TextGradient, node_excerpt: str = "") -> str:
@@ -195,15 +195,15 @@ class EmbeddedReflector:
 
     def _delta_content_template(self, kind: ArtifactKind) -> str:
         if kind == ArtifactKind.PROMPT:
-            return "Before final output, check the failure mode and state the verified requirement."
+            return "Before final output, verify the cash-loan risk requirement and state which evidence supports the decision."
         if kind == ArtifactKind.SKILL:
-            return "Require evidence from input or tool output before producing conclusions."
+            return "Require credit, multi-loan, blacklist, device-risk, and debt-burden evidence before producing risk conclusions."
         if kind == ArtifactKind.TOOL_POLICY:
-            return "Call evidence-gathering tools before generation; retry once if required evidence is missing."
+            return "Call risk-evidence tools before generation; retry once if credit, fraud, or multi-loan evidence is missing."
         if kind == ArtifactKind.WORKFLOW:
-            return "Add a reviewer gate after worker output; block missing evidence or skipped requirements."
+            return "Add a compliance reviewer gate after risk and fraud checks; block approval when evidence or reject reasons are missing."
         if kind == ArtifactKind.EVAL_TEMPLATE:
-            return "Score missing evidence, skipped review, wrong tool order, and unsupported conclusions."
+            return "Score missing risk evidence, skipped compliance review, wrong tool order, unsupported approvals, and missing reject reasons."
         if kind == ArtifactKind.RULE_CONFIG:
-            return "Add a narrow guardrail for this failure pattern and keep regression behavior unchanged."
+            return "Add a narrow risk-control guardrail for this failure pattern and keep regression behavior unchanged."
         return "Record this failure mode as reusable optimization memory."
